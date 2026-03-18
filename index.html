@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ECOSEM Fleet System v6.1</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Barlow:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <!-- Librerías Externas -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+    <nav id="main-nav" style="display:none;">
+        <div class="nav-container">
+            <div class="nav-left" onclick="goToHome()">
+                <div class="nav-brand">ECO<span>SEM</span></div>
+            </div>
+            <div class="nav-right">
+                <span id="nav-pill" class="nav-pill">ROLE</span>
+                <span id="nav-user-name" class="nav-user">User</span>
+                <button class="btn-logout" onclick="location.reload()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>FLEET SYSTEM <span>v6.1</span></h2>
+            <input type="text" id="user" placeholder="Username">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="btn-primary" onclick="login()">Login</button>
+            <p id="login-err" class="error-text"></p>
+        </div>
+    </div>
+
+    <div id="app" class="content-container" style="display:none;"></div>
+
+    <!-- Form Overlay -->
+    <div class="overlay" id="ov-form">
+        <div class="overlay-head">
+            <button class="btn-back" onclick="closeOv('ov-form')">← Back</button>
+            <h2>Work Order Form</h2>
+        </div>
+        <div class="overlay-body" id="form-content"></div>
+    </div>
+
+    <!-- History Overlay -->
+    <div class="overlay" id="ov-history">
+        <div class="overlay-head">
+            <button class="btn-back" onclick="closeOv('ov-history')">← Back</button>
+            <h2>General History</h2>
+        </div>
+        <div class="overlay-body">
+            <input type="text" id="search-box" placeholder="Search Plate or Code..." oninput="filterData()">
+            <div id="history-results" class="table-responsive"></div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+    <div class="loader" id="loader"><div class="spinner"></div></div>
+
+    <script>
+        // FIREBASE CONFIG (REPLACE WITH YOUR KEYS IF NEEDED)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC1RoP3RwnWe5AagqcJFRSnnOphpscWomQ",
+            authDomain: "ecosem-ot.firebaseapp.com",
+            projectId: "ecosem-ot",
+            storageBucket: "ecosem-ot.firebasestorage.app",
+            messagingSenderId: "272808100999",
+            appId: "1:272808100999:web:71d0358d64a9cebe5da422"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // USER DATABASE (52 USERS)
+        const USERS = {
+            "admin": { pass: "ecosem2025", role: "admin", name: "Administrador 1" },
+            "admin2": { pass: "ecosem2025", role: "admin", name: "Administrador 2" },
+            "supervisor": { pass: "sup2025", role: "supervisor", name: "Supervisor Mantenimiento" },
+            "supervisor2": { pass: "sup2025", role: "supervisor", name: "Supervisor 2" },
+            "gerencia": { pass: "ger2025", role: "management", name: "Gerencia" },
+            "area1": { pass: "area2025", role: "area_supervisor", name: "Supervisor Área 1" },
+            "area2": { pass: "area2025", role: "area_supervisor", name: "Supervisor Área 2" },
+            "aldair": { pass: "mec2025", role: "mechanic", name: "ALDAIR YADMIR FLORES LEYVA" },
+            "alex": { pass: "mec2025", role: "mechanic", name: "ALEX SANTIAGO BONILLA" },
+            "alfonso": { pass: "mec2025", role: "mechanic", name: "ALFONSO UGARTE JAVIER" },
+            "alvarado": { pass: "mec2025", role: "mechanic", name: "ALVARADO SOTO WILLIAM" },
+            "brandon": { pass: "mec2025", role: "mechanic", name: "BRANDON ARCE CASIMIRO" },
+            "brayan": { pass: "mec2025", role: "mechanic", name: "BRAYAN MARLON CAJACURI ROJAS" },
+            "callupe": { pass: "mec2025", role: "mechanic", name: "CALLUPE MATIAS JOSMEL" },
+            "campos": { pass: "mec2025", role: "mechanic", name: "CAMPOS ALVARADO JHONATAN FELIX" },
+            "caqui": { pass: "mec2025", role: "mechanic", name: "CAQUI TORRES FRAN" },
+            "carhuachin": { pass: "mec2025", role: "mechanic", name: "CARHUACHIN CAJACHAGUA FERLANS MANU" },
+            "celis": { pass: "mec2025", role: "mechanic", name: "CELIS SECADA KEVIN" },
+            "colca": { pass: "mec2025", role: "mechanic", name: "COLCA COLLAZOS JHON" },
+            "daniel": { pass: "mec2025", role: "mechanic", name: "DANIEL PUENTE SACRAMENTO" },
+            "david": { pass: "mec2025", role: "mechanic", name: "DAVID BAUTISTA RIOS" },
+            "estrada": { pass: "mec2025", role: "mechanic", name: "ESTRADA MINAYA NILTON" },
+            "flores": { pass: "mec2025", role: "mechanic", name: "FLORES MAYTA LUIS RAUL" },
+            "huacho": { pass: "mec2025", role: "mechanic", name: "HUACHO TRINIDAD ISAAC LEONARDO" },
+            "huaman": { pass: "mec2025", role: "mechanic", name: "HUAMAN CARLOS PABLO" },
+            "huaman2": { pass: "mec2025", role: "mechanic", name: "HUAMAN POMA MARCO ANTONIO" },
+            "hugo": { pass: "mec2025", role: "mechanic", name: "HUGO ELEAZAR VIVAS POMA" },
+            "jhasler": { pass: "mec2025", role: "mechanic", name: "JHASLER KLISMAN PANEZ MAURICIO" },
+            "jhon": { pass: "mec2025", role: "mechanic", name: "JHON RIVAS BERAUN" },
+            "jhonathan": { pass: "mec2025", role: "mechanic", name: "JHONATHAN MAURICIO ROJAS" },
+            "jhordy": { pass: "mec2025", role: "mechanic", name: "JHORDY ZELAYA RICAPA" },
+            "jhunior": { pass: "mec2025", role: "mechanic", name: "JHUNIOR CAPCHA" },
+            "julinho": { pass: "mec2025", role: "mechanic", name: "JULINHO ALEJANDRO JAVIER AYALA" },
+            "kevin": { pass: "mec2025", role: "mechanic", name: "KEVIN POMA HUAYNATE" },
+            "leomar": { pass: "mec2025", role: "mechanic", name: "LEOMAR ALY BALDEON CARHUARICRA" },
+            "luis": { pass: "mec2025", role: "mechanic", name: "LUIS FALCON QUINTANA" },
+            "mauricio": { pass: "mec2025", role: "mechanic", name: "MAURICIO CUENCA ANDERSON" },
+            "mauricio2": { pass: "mec2025", role: "mechanic", name: "MAURICIO POMA PITER" },
+            "medina": { pass: "mec2025", role: "mechanic", name: "MEDINA ESPINOZA KEVIN" },
+            "meza": { pass: "mec2025", role: "mechanic", name: "MEZA CELIS DEAN ROYER" },
+            "minaya": { pass: "mec2025", role: "mechanic", name: "MINAYA VERTIZ WALDIR FRANDHINO" },
+            "munoz": { pass: "mec2025", role: "mechanic", name: "MUNOZ SERNA FREDY" },
+            "palacin": { pass: "mec2025", role: "mechanic", name: "PALACIN DELGADO ROONY" },
+            "percy": { pass: "mec2025", role: "mechanic", name: "PERCY MAURICIO ROJAS" },
+            "rafaelo": { pass: "mec2025", role: "mechanic", name: "RAFAELO VILLAVICENCIO FRANK JOSEPH" },
+            "rogelio": { pass: "mec2025", role: "mechanic", name: "ROGELIO ALVARADO MALPARTIDA" },
+            "waldemaro": { pass: "mec2025", role: "mechanic", name: "WALDEMARO SANTIAGO CHAVEZ" },
+            "wilber": { pass: "mec2025", role: "mechanic", name: "WILBER ALVARADO MALPARTIDA" },
+            "williams": { pass: "mec2025", role: "mechanic", name: "WILLIAMS POMA ALVARADO" },
+            "yachachin": { pass: "mec2025", role: "mechanic", name: "YACHACHIN HUAMALI DAVID" },
+            "zevallos": { pass: "mec2025", role: "mechanic", name: "ZEVALLOS FLORES LEO" }
+        };
+
+        let S = null;
+        let allOrders = [];
+
+        function login() {
+            const u = document.getElementById('user').value.toLowerCase().trim();
+            const p = document.getElementById('pass').value;
+            if (USERS[u] && USERS[u].pass === p) {
+                S = USERS[u];
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-nav').style.display = 'flex';
+                document.getElementById('app').style.display = 'block';
+                document.getElementById('nav-user-name').textContent = S.name;
+                document.getElementById('nav-pill').textContent = S.role.toUpperCase();
+                showPanelByRole();
+            } else {
+                document.getElementById('login-err').textContent = "Access Denied";
+            }
+        }
+
+        function showPanelByRole() {
+            const app = document.getElementById('app');
+            let html = `<div class="dashboard-grid">`;
+            
+            if (S.role === 'admin' || S.role === 'supervisor') {
+                html += `
+                    <div class="dash-card" onclick="openNewOrder()"><h3>➕ New OT</h3><p>Create Work Order</p></div>
+                    <div class="dash-card" onclick="loadHistory()"><h3>📋 History</h3><p>View & Print</p></div>
+                    <div class="dash-card" onclick="exportToExcel()" style="border-color:var(--cyan);"><h3>📊 Export Excel</h3><p>Download database</p></div>`;
+            } else if (S.role === 'mechanic') {
+                html += `
+                    <div class="dash-card full" onclick="openNewOrder()"><h3>🛠 REGISTER WORK</h3><p>Click here to start</p></div>
+                    <div id="my-history-area" style="grid-column: 1/-1;">
+                        <h3 style="margin-left:10px;">My Recent Work</h3>
+                        <div id="my-list" class="table-responsive"></div>
+                    </div>`;
+                setTimeout(loadMyHistory, 500);
+            } else {
+                html += `<div class="dash-card full" onclick="loadHistory()"><h3>📋 View Fleet Status</h3><p>Real-time updates</p></div>`;
+            }
+            app.innerHTML = html + `</div>`;
+        }
+
+        function openNewOrder() {
+            document.getElementById('form-content').innerHTML = `
+                <div class="form-container">
+                    <label>Plate / Code</label><input type="text" id="f-plate">
+                    <label>Type</label><select id="f-type"><option>MP</option><option>MCP</option><option>MCE</option></select>
+                    <label>System Affected</label><input type="text" id="f-sys" placeholder="ENGINE, BRAKES...">
+                    <label>Description</label><textarea id="f-obs" rows="4"></textarea>
+                    <button class="btn-primary" onclick="saveOrder()">Submit</button>
+                </div>`;
+            openOv('ov-form');
+        }
+
+        async function saveOrder() {
+            showL();
+            const data = {
+                codigo: "OT-" + Math.floor(1000 + Math.random() * 9000),
+                placa: document.getElementById('f-plate').value.toUpperCase(),
+                tipoOT: document.getElementById('f-type').value,
+                sistema: document.getElementById('f-sys').value,
+                observaciones: document.getElementById('f-obs').value,
+                mechanic: S.name,
+                status: 'ACTIVE',
+                creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            await db.collection('ordenes_trabajo').add(data);
+            hideL(); closeOv('ov-form'); notify("Saved", "Order sent to cloud");
+            if(S.role === 'mechanic') loadMyHistory();
+        }
+
+        async function loadHistory() {
+            showL();
+            const snap = await db.collection('ordenes_trabajo').orderBy('creadoEn', 'desc').get();
+            allOrders = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            filterData();
+            openOv('ov-history');
+            hideL();
+        }
+
+        function filterData() {
+            const q = document.getElementById('search-box').value.toLowerCase();
+            const filtered = allOrders.filter(o => o.placa.toLowerCase().includes(q) || o.codigo.toLowerCase().includes(q));
+            let html = `<table><thead><tr><th>ID</th><th>Plate</th><th>Mechanic</th><th>Action</th></tr></thead><tbody>`;
+            filtered.forEach(o => {
+                html += `<tr><td>${o.codigo}</td><td>${o.placa}</td><td>${o.mechanic}</td><td><button class="btn-table" onclick="printDoc('${o.id}')">Print</button></td></tr>`;
+            });
+            document.getElementById('history-results').innerHTML = html + "</tbody></table>";
+        }
+
+        async function loadMyHistory() {
+            const snap = await db.collection('ordenes_trabajo').where('mechanic', '==', S.name).orderBy('creadoEn', 'desc').limit(10).get();
+            const myOrders = snap.docs.map(doc => doc.data());
+            let html = `<table><thead><tr><th>Date</th><th>ID</th><th>Plate</th></tr></thead><tbody>`;
+            myOrders.forEach(o => {
+                const d = o.creadoEn ? new Date(o.creadoEn.seconds*1000).toLocaleDateString() : '';
+                html += `<tr><td>${d}</td><td>${o.codigo}</td><td>${o.placa}</td></tr>`;
+            });
+            document.getElementById('my-list').innerHTML = html + "</tbody></table>";
+        }
+
+        async function exportToExcel() {
+            showL();
+            const snap = await db.collection('ordenes_trabajo').get();
+            const data = snap.docs.map(doc => {
+                const o = doc.data();
+                return { "Code": o.codigo, "Plate": o.placa, "Type": o.tipoOT, "System": o.sistema, "Mechanic": o.mechanic, "Notes": o.observaciones };
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "OTs");
+            XLSX.writeFile(wb, "ECOSEM_Reports.xlsx");
+            hideL();
+        }
+
+        function printDoc(id) {
+            const ot = allOrders.find(o => o.id === id);
+            const win = window.open('', '_blank');
+            const check = (m) => (ot.sistema || "").toUpperCase().includes(m) ? '☑' : '☐';
+            win.document.write(`<html><head><style>body{font-family:sans-serif;padding:30px;}.box{border:1px solid #000;padding:10px;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}td,th{border:1px solid #000;padding:5px;}</style></head><body>
+                <h2>ECOSEM HUARAUCACA - OT: ${ot.codigo}</h2>
+                <div class="box"><strong>Plate:</strong> ${ot.placa} | <strong>Mechanic:</strong> ${ot.mechanic}</div>
+                <div class="box"><strong>Systems:</strong> ${check('MOTOR')} Motor | ${check('BRAKES')} Brakes | ${check('TIRES')} Tires</div>
+                <div class="box"><strong>Report:</strong><br>${ot.observaciones}</div>
+                <script>window.print();<\/script></body></html>`);
+            win.document.close();
+        }
+
+        function openOv(id) { document.getElementById(id).classList.add('show'); }
+        function closeOv(id) { document.getElementById(id).classList.remove('show'); }
+        function showL() { document.getElementById('loader').classList.add('show'); }
+        function hideL() { document.getElementById('loader').classList.remove('show'); }
+        function notify(t, m) { alert(t + ": " + m); }
+        function goToHome() { closeOv('ov-form'); closeOv('ov-history'); showPanelByRole(); }
+    </script>
+</body>
+</html>

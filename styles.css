@@ -1,0 +1,38 @@
+:root {
+    --gold: #F5A623;
+    --dark: #070B14;
+    --dark2: #0D1420;
+    --cyan: #00D4FF;
+    --txt: #EEF2FF;
+}
+
+body { background-color: var(--dark); color: var(--txt); font-family: 'Barlow', sans-serif; margin: 0; }
+
+nav { background: var(--dark2); border-bottom: 1px solid rgba(255,255,255,0.1); padding: 10px 20px; position: sticky; top: 0; z-index: 100; }
+.nav-container { display: flex; justify-content: space-between; align-items: center; }
+.nav-brand span { color: var(--gold); font-weight: 900; }
+.nav-pill { background: rgba(0, 212, 255, 0.1); color: var(--cyan); padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+
+.login-card { background: var(--dark2); padding: 40px; width: 300px; margin: 100px auto; border-radius: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+input, select, textarea { width: 100%; padding: 12px; margin: 10px 0; background: #161b22; border: 1px solid #30363d; color: #fff; border-radius: 8px; box-sizing: border-box; }
+
+.btn-primary { background: var(--gold); color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; cursor: pointer; }
+
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; padding: 20px; }
+.dash-card { background: var(--dark2); padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: 0.3s; }
+.dash-card:hover { border-color: var(--gold); transform: translateY(-5px); }
+.dash-card.full { grid-column: 1 / -1; background: linear-gradient(135deg, var(--gold), #b37a1a); color: #000; }
+
+.overlay { position: fixed; top: 0; left: 100%; width: 100%; height: 100%; background: var(--dark); transition: 0.3s; z-index: 500; }
+.overlay.show { left: 0; }
+.overlay-head { padding: 20px; background: var(--dark2); display: flex; align-items: center; gap: 20px; }
+
+.table-responsive { padding: 20px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 15px; border-bottom: 1px solid #30363d; text-align: left; }
+th { color: var(--gold); }
+
+.loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 2000; }
+.loader.show { display: flex; }
+.spinner { width: 40px; height: 40px; border: 4px solid var(--gold); border-top: 4px solid transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
